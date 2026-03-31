@@ -1,0 +1,9 @@
+{
+  "dependencies": {
+    "ejs": "^3.1.10",
+    "lodash": "^4.17.21",
+    "prettier": "^3.3.3",
+    "protobuf-jsonschema": "github:vipszx/protobuf-jsonschema",
+    "protobufjs": "^7.4.0"
+  }
+}

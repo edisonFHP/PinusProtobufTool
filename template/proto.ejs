@@ -1,0 +1,89 @@
+<% heads.forEach(function(field) { %>
+import { <%= field.baseType %> } from "<%= field.path %>";
+<% }); %>
+
+export class <%= modelName %> {
+    <% fields.forEach(function(field) { %>
+    private _<%= field.name %>: <%= field.type %>;
+    <% }); %>
+
+    /**
+    * constructor
+    */
+    constructor () {
+        <% fields.forEach(function(field) { %>
+        this._<%= field.name %> = <%- field.default %>;
+        <% }); %>
+    }
+
+    <% fields.forEach(function(field) { %>
+    get <%= field.name %>(): <%= field.type %> {
+        return this._<%= field.name %>;
+    }
+    set <%= field.name %> (value: <%= field.type %>) {
+        this._<%= field.name %> = value;
+    }
+    <% }); %>
+
+    /**
+    * encode
+    * @returns
+    */
+    public encode (): any {
+        let data = {
+            <% fields.forEach(function(field) { %>
+                <% if (field.isArray && !field.isNormalType) { %>
+                    "<%= field.name %>": [],
+                <% } else if (!field.isOptional) { %>
+                    "<%= field.name %>": this._<%= field.name %><%= field.type === 'boolean' ? ' ? 1 : 0' : '' %><%= field.isObject ? '.encode()' : '' %>,
+                <% } %>
+            <% }); %>
+        };
+
+        <% fields.forEach(function(field) { %>
+            <% if (field.isOptional) { %>
+                if (this._<%= field.name %> !== undefined) {
+                    data["<%= field.name %>"] = this._<%= field.name %><%= field.type === 'boolean' ? ' ? 1 : 0' : '' %><%= field.isObject ? '.encode()' : '' %>;
+                }
+            <% } %>
+
+            <% if (field.isArray && !field.isNormalType) { %>
+                for (const value of this._<%= field.name %>) {
+                    data.<%= field.name %>.push(value.encode());
+                }
+            <% } %>
+        <% }); %>
+
+        return data;
+    }
+
+    /**
+    * decode
+    * @param data
+    */
+    public decode (data: any) {
+        <% fields.forEach(function(field) { %>
+            <% if(field.isOptional) { %>
+            if (data.<%= field.name %> !== undefined) {
+            <% } %>
+
+            <% if(field.isObject) { %>
+                this._<%= field.name %> = new <%= field.type %>();
+                this._<%= field.name %>.decode(data.<%= field.name %>);
+            <% } else if(field.isArray && !field.isNormalType) { %>
+                this._<%= field.name %> = [];
+                for (const value of data.<%= field.name %> || []) {
+                    let obj = new <%= field.baseType %>();
+                    obj.decode(value);
+                    this._<%= field.name %>.push(obj);
+                }
+            <% } else { %>
+                this._<%= field.name %> = data.<%= field.name %><%= field.type === 'boolean' ? ' ? true : false' : '' %>;
+            <% } %>
+
+            <% if(field.isOptional) { %>
+            }
+            <% } %>
+        <% }); %>
+    }
+}
